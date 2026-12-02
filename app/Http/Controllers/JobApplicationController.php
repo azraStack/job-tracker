@@ -2,30 +2,30 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreJobApplicationRequest;
-use App\Models\JobApplication;
 use App\Enums\ApplicationStatus;
+use App\Http\Requests\JobApplicationRequest;
 use App\Models\Company;
+use App\Models\JobApplication;
+use App\Services\JobApplicationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class JobApplicationController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(): View
+    public function __construct(private JobApplicationService $applications) {}
+
+    public function index(Request $request): View
     {
-        $applications = JobApplication::with('company')->latest()->get();
+        $applications = $request->user()->jobApplications()
+            ->with('company')
+            ->latest()
+            ->get();
 
         return view('applications.index', ['applications' => $applications]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(): View
     {
         return view('applications.create', [
@@ -35,41 +35,26 @@ class JobApplicationController extends Controller
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreJobApplicationRequest $request): RedirectResponse
+    public function store(JobApplicationRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'company_id' => ['required', 'exists:companies,id'],
-            'role_title' => ['required', 'string', 'max:255'],
-            'status' => ['required', Rule::enum(ApplicationStatus::class)],
-            'salary_min' => ['nullable', 'integer', 'min:0'],
-            'salary_max' => ['nullable', 'integer', 'gte:salary_min'],
-            'applied_on' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string', 'max:5000'],
-        ]);
-
-        $application = JobApplication::create($validated);
+        $application = $this->applications->create($request->user(), $request->validated());
 
         return redirect()
             ->route('applications.show', $application)
             ->with('status', 'Application added.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(JobApplication $application): View
     {
+        Gate::authorize('view', $application);
+
         return view('applications.show', ['application' => $application]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(JobApplication $application): View
     {
+        Gate::authorize('update', $application);
+
         return view('applications.edit', [
             'application' => $application,
             'companies' => Company::orderBy('name')->get(),
@@ -77,34 +62,22 @@ class JobApplicationController extends Controller
         ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, JobApplication $application): RedirectResponse
+    public function update(JobApplicationRequest $request, JobApplication $application): RedirectResponse
     {
-        $validated = $request->validate([
-            'company_id' => ['required', 'exists:companies,id'],
-            'role_title' => ['required', 'string', 'max:255'],
-            'status' => ['required', Rule::enum(ApplicationStatus::class)],
-            'salary_min' => ['nullable', 'integer', 'min:0'],
-            'salary_max' => ['nullable', 'integer', 'gte:salary_min'],
-            'applied_on' => ['nullable', 'date'],
-            'notes' => ['nullable', 'string', 'max:5000'],
-        ]);
+        Gate::authorize('update', $application);
 
-        $application->update($validated);
+        $this->applications->update($application, $request->validated());
 
         return redirect()
             ->route('applications.show', $application)
             ->with('status', 'Application updated.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(JobApplication $application): RedirectResponse
     {
-        $application->delete();
+        Gate::authorize('delete', $application);
+
+        $this->applications->delete($application);
 
         return redirect()
             ->route('applications.index')

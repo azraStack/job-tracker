@@ -1,0 +1,10 @@
+name: local
+variables:
+  - name: schema
+    value: https
+  - name: domain
+    value: job-tracker.test
+  - name: version
+    value: v1
+  - name: auth_token
+    value: 1|btu2mn6l8BvQo4dPhCxneS9UG2MOTNrJ6vdoo6dQe7adf7aa

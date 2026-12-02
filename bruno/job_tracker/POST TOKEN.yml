@@ -1,0 +1,23 @@
+info:
+  name: POST TOKEN
+  type: http
+
+http:
+  method: POST
+  url: "{{schema}}://{{domain}}/api/{{version}}/tokens"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "",
+        "password": "",
+        "device_name": ""
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

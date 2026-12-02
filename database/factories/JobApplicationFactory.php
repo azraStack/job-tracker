@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\ApplicationStatus;
 use App\Models\Company;
 use App\Models\JobApplication;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -41,24 +42,24 @@ class JobApplicationFactory extends Factory
     }
 
     /**
-     * The application has been sent.
+     * Keep the application's owner in step with the company it belongs to.
      */
-    public function applied(): static
+    public function configure(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'status' => ApplicationStatus::Applied,
-            'applied_on' => fake()->dateTimeBetween('-30 days', 'now'),
-        ]);
+        return $this->afterMaking(function (JobApplication $application): void {
+            if ($application->getAttribute('user_id') === null &&
+                $application->company instanceof Company) {
+                $application->setAttribute('user_id', $application->company->getAttribute('user_id'));
+            }
+        });
     }
 
     /**
-     * The company has invited you to interview.
+     * Create an application owned by the given user, on one of that user's companies.
      */
-    public function interviewing(): static
+    public function forUser(User $user): static
     {
-        return $this->state(fn (array $attributes) => [
-            'status' => ApplicationStatus::Interviewing,
-            'applied_on' => fake()->dateTimeBetween('-60 days', '-7 days'),
-        ]);
+        return $this->state(fn (): array => ['user_id' => $user->id])
+            ->for(Company::factory()->for($user));
     }
 }
