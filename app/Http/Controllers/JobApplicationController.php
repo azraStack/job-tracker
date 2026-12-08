@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ApplicationStatus;
 use App\Http\Requests\JobApplicationRequest;
+use App\Http\Requests\StoreJobApplicationRequest;
 use App\Models\Company;
 use App\Models\JobApplication;
 use App\Services\JobApplicationService;
@@ -35,7 +36,7 @@ class JobApplicationController extends Controller
         ]);
     }
 
-    public function store(JobApplicationRequest $request): RedirectResponse
+    public function store(StoreJobApplicationRequest $request): RedirectResponse
     {
         $application = $this->applications->create($request->user(), $request->validated());
 

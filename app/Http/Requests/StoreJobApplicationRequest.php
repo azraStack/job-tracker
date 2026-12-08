@@ -37,4 +37,27 @@ class StoreJobApplicationRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:5000'],
         ];
     }
+
+    #[Override]
+    public function messages()
+    {
+        return [
+            'role_title.required' => 'The job title is a must.',
+            'company_id.required' => 'The company is required.',
+        ];
+    }
+
+    #[Override]
+    public function attributes()
+    {
+        return [
+            'role_title' => 'Job Title',
+            'company_id' => 'Company',
+            'status' => 'Status',
+            'salary_min' => 'Minimum Salary',
+            'salary_max' => 'Maximum Salary',
+            'applied_on' => 'Applied On',
+            'notes' => 'Notes',
+        ];
+    }
 }

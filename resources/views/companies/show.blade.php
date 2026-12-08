@@ -1,43 +1,72 @@
 @extends('layouts.app')
 
-@section('title', 'Add a company')
+@section('title', $company->name)
 
 @section('content')
-    <flux:heading size="xl">{{ __('Add a company') }}</flux:heading>
-    <flux:subheading class="mt-1">{{ __('Companies you can attach job applications to.') }}</flux:subheading>
+    <flux:button variant="ghost" :href="route('companies.index')" icon="arrow-left">
+        {{ __('Back to companies') }}
+    </flux:button>
 
-    <flux:card class="mt-6 max-w-xl p-6">
-        <form method="POST" action="{{ route('companies.store') }}" class="flex flex-col gap-5">
-            @csrf
-
-            <flux:input
-                name="name"
-                :label="__('Name')"
-                :value="old('name')"
-                type="text"
-                :placeholder="__('e.g. Acme Sdn Bhd')"
-            />
-
-            <flux:input
-                name="website"
-                :label="__('Website')"
-                :value="old('website')"
-                type="url"
-                placeholder="https://example.com"
-            />
-
-            <flux:input
-                name="location"
-                :label="__('Location')"
-                :value="old('location')"
-                type="text"
-                :placeholder="__('e.g. Kuala Lumpur')"
-            />
-
-            <div class="flex items-center justify-end gap-3">
-                <flux:button variant="ghost" :href="route('companies.index')">{{ __('Cancel') }}</flux:button>
-                <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
+    <flux:card class="mt-4 p-6">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+                <flux:heading size="xl">{{ $company->name }}</flux:heading>
+                <flux:text class="mt-1">
+                    {{ $company->location ?? __('Location unknown') }}
+                    @if ($company->website)
+                        · <flux:link :href="$company->website" external>{{ $company->website }}</flux:link>
+                    @endif
+                </flux:text>
             </div>
-        </form>
+
+            <flux:button variant="primary" :href="route('applications.create')" icon="plus">
+                {{ __('Add an application') }}
+            </flux:button>
+        </div>
     </flux:card>
+
+    <flux:heading class="mt-8">{{ __('Applications') }}</flux:heading>
+
+    @if ($company->jobApplications->isEmpty())
+        <x-empty-state
+            class="mt-4"
+            icon="briefcase"
+            :heading="__('No applications for this company yet')"
+            :description="__('When you apply somewhere, track it here to follow the progress.')"
+        >
+            <x-slot name="action">
+                <flux:button variant="primary" :href="route('applications.create')" icon="plus">
+                    {{ __('Add an application') }}
+                </flux:button>
+            </x-slot>
+        </x-empty-state>
+    @else
+        <flux:card class="mt-4 overflow-hidden p-0">
+            <flux:table>
+                <flux:table.columns>
+                    <flux:table.column>{{ __('Role') }}</flux:table.column>
+                    <flux:table.column>{{ __('Status') }}</flux:table.column>
+                    <flux:table.column>{{ __('Applied on') }}</flux:table.column>
+                </flux:table.columns>
+
+                <flux:table.rows>
+                    @foreach ($company->jobApplications as $application)
+                        <flux:table.row :key="$application->id">
+                            <flux:table.cell>
+                                <flux:link :href="route('applications.show', $application)" class="font-medium">
+                                    {{ $application->role_title }}
+                                </flux:link>
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                <x-status-badge :status="$application->status" />
+                            </flux:table.cell>
+                            <flux:table.cell>
+                                {{ $application->applied_on?->format('j M Y') ?? '—' }}
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                </flux:table.rows>
+            </flux:table>
+        </flux:card>
+    @endif
 @endsection
